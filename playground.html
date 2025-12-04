@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>JS Playground — simple</title>
+  <style>
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; margin: 18px; }
+    h1 { font-size: 20px; margin-bottom: 8px; }
+    #container { display: grid; grid-template-columns: 1fr 360px; gap: 12px; align-items: start; }
+    textarea { width: 100%; height: 60vh; font-family: monospace; font-size: 14px; padding: 8px; box-sizing: border-box; }
+    #output { height: 60vh; overflow:auto; border: 1px solid #ddd; padding: 8px; background:#f9f9f9; font-family: monospace; }
+    .controls { display:flex; gap:8px; margin-bottom:8px; }
+    button { padding:8px 10px; border-radius:6px; border:1px solid #bbb; background: white; cursor: pointer; }
+    .small { font-size: 13px; }
+    pre { margin:0; white-space:pre-wrap; }
+    footer { margin-top:12px; color:#666; font-size:13px; }
+  </style>
+</head>
+<body>
+  <h1>Simple JavaScript Playground</h1>
+  <p>Type or paste JS on the left, click <strong>Run</strong> to execute. <em>console.log</em> output and errors will appear on the right.</p>
+
+  <div id="container">
+    <div>
+      <div class="controls">
+        <button id="runBtn">Run</button>
+        <button id="clearOutputBtn">Clear Output</button>
+        <button id="resetBtn">Reset Example</button>
+      </div>
+
+      <textarea id="code">
+// Try this sample code (remove comments):
+console.log('Hello from your JS!');
+
+// variables & loops
+const names = ['Divya','Alex','Sam'];
+for (const n of names) console.log('Hi', n);
+
+// throw an error to see error handling
+// throw new Error('Oops')
+      </textarea>
+    </div>
+
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong>Output</strong>
+        <span class="small">(console.log & errors)</span>
+      </div>
+      <div id="output"><pre id="preOutput"></pre></div>
+      <footer>
+        Tip: Use <code>console.log()</code> to print values. If something crashes, the error will appear here.
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const codeEl = document.getElementById('code');
+    const pre = document.getElementById('preOutput');
+    const runBtn = document.getElementById('runBtn');
+    const clearOutputBtn = document.getElementById('clearOutputBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function appendOutput(type, text) {
+      const time = new Date().toLocaleTimeString();
+      pre.textContent += `[${time}] ${type}: ${text}\n`;
+      pre.parentElement.scrollTop = pre.parentElement.scrollHeight;
+    }
+
+    // Safe-ish runner using Function constructor and try/catch.
+    function runUserCode() {
+      pre.textContent = '';
+
+      // capture console.log and console.error locally
+      const originalLog = console.log;
+      const originalError = console.error;
+
+      console.log = (...args) => {
+        try { appendOutput('log', args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')); } catch (e) { appendOutput('log', String(args)); }
+        originalLog.apply(console, args);
+      };
+      console.error = (...args) => {
+        appendOutput('error', args.join(' '));
+        originalError.apply(console, args);
+      };
+
+      const userCode = codeEl.value;
+      try {
+        // Use Function to execute user code in local scope (not global)
+        const fn = new Function(userCode);
+        const result = fn();
+        if (typeof result !== 'undefined') appendOutput('result', String(result));
+      } catch (err) {
+        appendOutput('error', err && err.stack ? err.stack : String(err));
+      } finally {
+        // restore console
+        console.log = originalLog;
+        console.error = originalError;
+      }
+    }
+
+    runBtn.addEventListener('click', runUserCode);
+    clearOutputBtn.addEventListener('click', () => pre.textContent = '');
+    resetBtn.addEventListener('click', () => {
+      codeEl.value = `// Try this sample code (remove comments):\nconsole.log('Hello from your JS!');\n\n// variables & loops\nconst names = ['Divya','Alex','Sam'];\nfor (const n of names) console.log('Hi', n);`;
+      pre.textContent = '';
+    });
+
+    // run with Ctrl+Enter inside textarea
+    codeEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runUserCode(); } });
+  </script>
+</body>
+</html>
